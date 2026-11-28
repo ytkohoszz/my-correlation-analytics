@@ -1,5 +1,5 @@
 /* ==========================================================================
-   my-correlation-analytics — Velocity 2.1.0 Island UI
+   my-correlation-analytics — Velocity 2.1.0 Island UI (ItemView)
    ========================================================================== */
 
 .mca-view {
@@ -10,12 +10,24 @@
   scrollbar-width: none;
 }
 
-.mca-view::-webkit-scrollbar {
+.mca-view::-webkit-scrollbar,
+.mca-view *::-webkit-scrollbar {
   display: none;
 }
 
 .mca-view * {
   box-sizing: border-box;
+}
+
+.mca-view button {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none;
+  font-family: var(--font-interface);
+  -electron-corner-smoothing: var(--corner-smoothing, 60%);
+  cursor: pointer;
 }
 
 .mca-view .mca-shell {
@@ -53,11 +65,73 @@
   min-width: 0;
 }
 
-/* ── Шапка, вкладки, кнопки ─────────────────────────────────────────────── */
+/* ── Уровень 1: Островки-секции ─────────────────────────────────────────── */
 
-.mca-view .mca-header-island {
+.mca-view .mca-island {
+  padding: 15px 17px;
+  border: none;
+  border-radius: calc(var(--radius-ml, 14px) + 2px);
+  -electron-corner-smoothing: var(--corner-smoothing, 60%);
+  background: var(--trans-faint-05, var(--background-secondary));
+  box-shadow:
+    var(--glass-base-m, none),
+    0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border)),
+    var(--shadow-setting-items, none);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.mca-view .mca-island.mca-header-island {
   padding: 16px 18px 14px;
   gap: 14px;
+}
+
+.mca-view .mca-island.is-lag-island {
+  box-shadow:
+    var(--glass-base-m, none),
+    0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border)),
+    inset 2.5px 0 0 0 color-mix(in oklch, var(--color-blue, #599ed6) 75%, transparent),
+    var(--shadow-setting-items, none);
+}
+
+.mca-view .mca-island.is-attention-island {
+  box-shadow:
+    var(--glass-base-m, none),
+    0 0 0 0.5px color-mix(in oklch, var(--color-orange, #e5a158) 40%, transparent),
+    inset 3px 0 0 0 color-mix(in oklch, var(--color-orange, #e5a158) 85%, transparent),
+    var(--shadow-setting-items, none);
+}
+
+/* ── Шапка, сегментный переключатель и вкладки ──────────────────────────── */
+
+.mca-view .mca-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mca-view .mca-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mca-view .mca-title {
+  margin: 0 !important;
+  font-size: 1.24rem !important;
+  font-weight: var(--font-semibold, 600) !important;
+  font-variation-settings: "opsz" 26;
+  color: var(--color-base-100, var(--text-normal));
+  line-height: 1.2 !important;
+}
+
+.mca-view .mca-meta-line {
+  font-size: 0.76rem;
+  color: var(--icon-color, var(--text-muted));
+  font-variant-numeric: tabular-nums;
 }
 
 .mca-view .mca-head-controls {
@@ -66,25 +140,74 @@
   gap: 8px;
 }
 
-.mca-view button.mca-icon-btn {
-  appearance: none;
-  border: none;
-  outline: none;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-xxl, 22px);
-  background: transparent;
-  color: var(--icon-color, var(--text-muted));
+.mca-view .mca-seg-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-xl, 20px);
+  -electron-corner-smoothing: var(--corner-smoothing, 60%);
+  background: var(--tab-sidebar-container-bg, var(--background-primary));
+  box-shadow: inset 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border));
+}
+
+.mca-view button.mca-seg-btn {
+  contain: content;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 12px !important;
+  border-radius: var(--radius-xxl, 22px) !important;
+  background: transparent !important;
+  color: var(--icon-color, var(--text-muted)) !important;
+  font-size: 0.76rem !important;
+  font-weight: var(--font-semi-medium, 500) !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  transition:
+    background var(--anim-super-smooth, 75ms ease-out),
+    color var(--anim-super-smooth, 75ms ease-out),
+    box-shadow var(--anim-duration-fast, 150ms);
+}
+
+.mca-view button.mca-seg-btn:hover {
+  color: var(--text-normal) !important;
+}
+
+.mca-view button.mca-seg-btn:active {
+  filter: opacity(65%);
+}
+
+.mca-view button.mca-seg-btn.is-active {
+  background: var(--tab-sidebar-bg, var(--background-secondary)) !important;
+  color: var(--color-base-100, var(--text-normal)) !important;
+  font-weight: var(--font-semibold, 600) !important;
+  box-shadow: var(--shadow-tab, var(--shadow-s)) !important;
+}
+
+.mca-view button.mca-icon-btn {
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: var(--radius-xxl, 22px) !important;
+  background: transparent !important;
+  color: var(--icon-color, var(--text-muted)) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   transition: background 75ms ease-out, color 75ms ease-out;
 }
 
 .mca-view button.mca-icon-btn:hover {
-  background: var(--background-modifier-hover);
-  color: var(--text-normal);
+  background: var(--background-modifier-hover) !important;
+  color: var(--text-normal) !important;
+}
+
+.mca-view button.mca-icon-btn svg {
+  width: 15px;
+  height: 15px;
 }
 
 .mca-view button.mca-icon-btn.is-spinning svg {
@@ -106,35 +229,30 @@
 }
 
 .mca-view button.mca-tab-btn {
-  appearance: none;
-  border: none;
-  outline: none;
-  display: inline-flex;
-  align-items: center;
+  display: inline-flex !important;
+  align-items: center !important;
   gap: 7px;
-  height: 34px;
-  padding: 0 13px;
-  border-radius: var(--pill-radius, var(--radius-l, 18px));
-  -electron-corner-smoothing: var(--corner-smoothing, 60%);
-  background: var(--background-primary);
-  color: var(--icon-color, var(--text-muted));
-  box-shadow: var(--shadow-input, 0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border)));
-  font-family: var(--font-interface);
-  font-size: 0.8rem;
-  font-weight: var(--font-semi-medium, 500);
-  cursor: pointer;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 13px !important;
+  border-radius: var(--pill-radius, var(--radius-l, 18px)) !important;
+  background: var(--background-primary) !important;
+  color: var(--icon-color, var(--text-muted)) !important;
+  box-shadow: var(--shadow-input, 0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border))) !important;
+  font-size: 0.8rem !important;
+  font-weight: var(--font-semi-medium, 500) !important;
   transition: background 75ms ease-out, color 75ms ease-out, box-shadow 150ms;
 }
 
 .mca-view button.mca-tab-btn:hover {
-  color: var(--text-normal);
+  color: var(--text-normal) !important;
 }
 
 .mca-view button.mca-tab-btn.is-active {
-  background: var(--color-accent-4, var(--background-modifier-active-hover));
-  color: var(--color-accent-1, var(--text-accent));
-  font-weight: var(--font-semibold, 600);
-  box-shadow: inset 0 0 0 1px var(--color-accent-3, var(--interactive-accent));
+  background: var(--color-accent-4, var(--background-modifier-active-hover)) !important;
+  color: var(--color-accent-1, var(--text-accent)) !important;
+  font-weight: var(--font-semibold, 600) !important;
+  box-shadow: inset 0 0 0 1px var(--color-accent-3, var(--interactive-accent)) !important;
 }
 
 .mca-view .mca-tab-icon {
@@ -152,6 +270,41 @@
   height: 6px;
   border-radius: 50%;
   background: var(--color-orange, #e5a158);
+}
+
+/* ── Заголовки секций ───────────────────────────────────────────────────── */
+
+.mca-view .mca-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mca-view .mca-sec-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mca-view .mca-sec-title {
+  font-size: 0.88rem;
+  font-weight: var(--font-semibold, 600);
+  font-variation-settings: "opsz" 24;
+  color: var(--color-base-100, var(--text-normal));
+}
+
+.mca-view .mca-sec-hint {
+  font-size: 0.72rem;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.mca-view .mca-empty {
+  font-size: 0.78rem;
+  color: var(--text-faint);
+  padding: 6px 2px;
 }
 
 /* ── KPI-полоска и подфильтры ───────────────────────────────────────────── */
@@ -201,40 +354,24 @@
 }
 
 .mca-view button.mca-chip-btn {
-  appearance: none;
-  border: none;
-  outline: none;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: var(--pill-radius, var(--radius-l, 18px));
-  background: var(--trans-faint-05, var(--background-secondary));
-  color: var(--icon-color, var(--text-muted));
-  box-shadow: inset 0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border));
-  font-size: 0.76rem;
-  font-weight: var(--font-semi-medium, 500);
-  cursor: pointer;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: var(--pill-radius, var(--radius-l, 18px)) !important;
+  background: var(--trans-faint-05, var(--background-secondary)) !important;
+  color: var(--icon-color, var(--text-muted)) !important;
+  box-shadow: inset 0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border)) !important;
+  font-size: 0.76rem !important;
+  font-weight: var(--font-semi-medium, 500) !important;
 }
 
 .mca-view button.mca-chip-btn.is-active {
-  background: var(--color-accent-4, var(--background-modifier-active-hover));
-  color: var(--color-accent-1, var(--text-accent));
-  box-shadow: inset 0 0 0 1px var(--color-accent-3, var(--interactive-accent));
+  background: var(--color-accent-4, var(--background-modifier-active-hover)) !important;
+  color: var(--color-accent-1, var(--text-accent)) !important;
+  box-shadow: inset 0 0 0 1px var(--color-accent-3, var(--interactive-accent)) !important;
 }
 
 /* ── Точки внимания ─────────────────────────────────────────────────────── */
-
-.mca-view .mca-island.is-attention-island {
-  box-shadow:
-    var(--glass-base-m, none),
-    0 0 0 0.5px color-mix(in oklch, var(--color-orange, #e5a158) 40%, transparent),
-    inset 3px 0 0 0 color-mix(in oklch, var(--color-orange, #e5a158) 85%, transparent);
-}
-
-.mca-view .mca-sec-title-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
 
 .mca-view .mca-att-icon {
   display: inline-flex;
@@ -259,7 +396,7 @@
 }
 
 .mca-view .mca-att-card {
-  padding: 12px 14px;
+  padding: 13px 15px;
   border-radius: var(--radius-sm, 10px);
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
   background: var(--background-primary);
@@ -277,7 +414,7 @@
 }
 
 .mca-view .mca-att-title {
-  font-size: 0.84rem;
+  font-size: 0.85rem;
   font-weight: var(--font-semibold, 600);
   color: var(--color-base-100, var(--text-normal));
 }
@@ -298,7 +435,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 9px;
+  padding: 4px 10px;
   border-radius: var(--pill-radius, var(--radius-l, 18px));
   background: color-mix(in oklch, var(--color-orange, #e5a158) 12%, transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in oklch, var(--color-orange, #e5a158) 34%, transparent);
@@ -321,229 +458,16 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mca-view .mca-badge.is-warn {
-  color: var(--color-orange, #e5a158);
-  background: color-mix(in oklch, var(--color-orange, #e5a158) 14%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in oklch, var(--color-orange, #e5a158) 38%, transparent);
-}
-
-/* ── Плитки сфер (Обзор) и доп. строки ──────────────────────────────────── */
-
-.mca-view .mca-domain-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.mca-view button.mca-domain-tile {
-  appearance: none;
-  border: none;
-  outline: none;
-  text-align: left;
-  padding: 11px 12px;
-  border-radius: var(--radius-sm, 10px);
-  -electron-corner-smoothing: var(--corner-smoothing, 60%);
-  background: var(--background-primary);
-  box-shadow: var(--shadow-input, 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border)));
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  cursor: pointer;
-  font-family: var(--font-interface);
-}
-
-.mca-view button.mca-domain-tile:hover {
-  background: var(--background-modifier-hover);
-}
-
-.mca-view .mca-domain-tile-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.mca-view .mca-domain-tile-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.82rem;
-  font-weight: var(--font-semibold, 600);
-  color: var(--text-normal);
-}
-
-.mca-view .mca-domain-tile-meta {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.mca-view .mca-row-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.mca-view .mca-row-sub {
-  font-size: 0.71rem;
-  color: var(--text-faint);
-  font-variant-numeric: tabular-nums;
-}
-
-.mca-view .mca-plot-caption {
-  font-size: 0.74rem;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-  line-height: 1.35;
-}
-
-/* ── Шапка и сегментный переключатель ───────────────────────────────────── */
-
-.mca-view .mca-head {
-  padding-bottom: 4px;
-}
-
-.mod-correlation-report .mca-head-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.mod-correlation-report .mca-title-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.mod-correlation-report .mca-title {
-  margin: 0;
-  font-size: 1.15rem;
-  font-weight: var(--font-semibold, 600);
-  font-variation-settings: "opsz" 26;
-  color: var(--color-base-100, var(--text-normal));
-  line-height: 1.25;
-}
-
-.mod-correlation-report .mca-meta-line {
-  font-size: 0.76rem;
-  color: var(--icon-color, var(--text-muted));
-  font-variant-numeric: tabular-nums;
-}
-
-.mod-correlation-report .mca-seg-track {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-xl, 20px);
-  -electron-corner-smoothing: var(--corner-smoothing, 60%);
-  background: var(--tab-sidebar-container-bg, var(--background-primary));
-  box-shadow: inset 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border));
-}
-
-.mod-correlation-report button.mca-seg-btn {
-  appearance: none;
-  border: none;
-  outline: none;
-  box-shadow: none;
-  contain: content;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: var(--radius-xxl, 22px);
-  -electron-corner-smoothing: var(--corner-smoothing, 60%);
-  background: transparent;
-  color: var(--icon-color, var(--text-muted));
-  font-family: var(--font-interface);
-  font-size: 0.76rem;
-  font-weight: var(--font-semi-medium, 500);
-  text-box-trim: trim-both;
-  text-box-edge: cap alphabetic;
-  cursor: pointer;
-  transition:
-    background var(--anim-super-smooth, 75ms ease-out),
-    color var(--anim-super-smooth, 75ms ease-out),
-    box-shadow var(--anim-duration-fast, 150ms);
-}
-
-.mod-correlation-report button.mca-seg-btn:hover {
-  color: var(--text-normal);
-}
-
-.mod-correlation-report button.mca-seg-btn:active {
-  filter: opacity(65%);
-}
-
-.mod-correlation-report button.mca-seg-btn.is-active {
-  background: var(--tab-sidebar-bg, var(--background-secondary));
-  color: var(--color-base-100, var(--text-normal));
-  font-weight: var(--font-semibold, 600);
-  box-shadow: var(--shadow-tab, var(--shadow-s));
-}
-
-/* ── Уровень 1: Островки-секции ─────────────────────────────────────────── */
-
-.mod-correlation-report .mca-island {
-  padding: 14px 16px;
-  border: none;
-  border-radius: calc(var(--radius-ml, 14px) + 2px);
-  -electron-corner-smoothing: var(--corner-smoothing, 60%);
-  background: var(--trans-faint-05, var(--background-secondary));
-  box-shadow:
-    var(--glass-base-m, none),
-    0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border)),
-    var(--shadow-setting-items, none);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.mod-correlation-report .mca-island.is-lag-island {
-  box-shadow:
-    var(--glass-base-m, none),
-    0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border)),
-    inset 2.5px 0 0 0 color-mix(in oklch, var(--color-blue, #599ed6) 75%, transparent),
-    var(--shadow-setting-items, none);
-}
-
-.mod-correlation-report .mca-sec-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.mod-correlation-report .mca-sec-title {
-  font-size: 0.86rem;
-  font-weight: var(--font-semibold, 600);
-  font-variation-settings: "opsz" 24;
-  color: var(--color-base-100, var(--text-normal));
-}
-
-.mod-correlation-report .mca-sec-hint {
-  font-size: 0.72rem;
-  color: var(--text-faint);
-  font-variant-numeric: tabular-nums;
-}
-
-.mod-correlation-report .mca-empty {
-  font-size: 0.78rem;
-  color: var(--text-faint);
-  padding: 6px 2px;
-}
-
 /* ── Ключевые связи (Уровень 2, раскрываемые карточки) ──────────────────── */
 
-.mod-correlation-report .mca-corr-list {
+.mca-view .mca-corr-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
-.mod-correlation-report .mca-corr-card {
-  padding: 9px 12px;
+.mca-view .mca-corr-card {
+  padding: 10px 13px;
   border: none;
   border-radius: var(--radius-sm, 10px);
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
@@ -556,59 +480,66 @@
     box-shadow var(--anim-duration-fast, 150ms);
 }
 
-.mod-correlation-report .mca-corr-card.is-lag {
+.mca-view .mca-corr-card.is-lag {
   box-shadow:
     var(--shadow-input, 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border))),
     inset 2.5px 0 0 0 color-mix(in oklch, var(--color-blue, #599ed6) 85%, transparent);
 }
 
 @media (hover: hover) {
-  .mod-correlation-report .mca-corr-card:hover {
+  .mca-view .mca-corr-card:hover {
     background: var(--background-modifier-hover);
   }
 }
 
-.mod-correlation-report .mca-corr-card.is-expanded {
+.mca-view .mca-corr-card.is-expanded {
   background: var(--background-primary);
   box-shadow:
     0 0 0 1px color-mix(in oklch, var(--interactive-accent) 55%, transparent),
     var(--shadow-s, none);
 }
 
-.mod-correlation-report .mca-corr-row {
+.mca-view .mca-corr-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
-/* ── Компактные строки (Привычки / Завтра / Соцсети) ────────────────────── */
+/* ── Компактные строки (Привычки / Завтра / Пороги / Соцсети) ───────────── */
 
-.mod-correlation-report .mca-rows-list {
+.mca-view .mca-rows-list {
   display: flex;
   flex-direction: column;
 }
 
-.mod-correlation-report .mca-list-row {
+.mca-view .mca-list-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 7px 2px;
+  padding: 8px 2px;
   border-bottom: none;
   box-shadow: inset 0 -0.5px 0 0 var(--trans-faint-20, var(--background-modifier-border));
 }
 
-.mod-correlation-report .mca-list-row:first-child {
+.mca-view .mca-list-row:first-child {
   padding-top: 2px;
 }
 
-.mod-correlation-report .mca-list-row:last-child {
+.mca-view .mca-list-row:last-child {
   padding-bottom: 2px;
   box-shadow: none;
 }
 
-.mod-correlation-report .mca-row-label {
+.mca-view .mca-row-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mca-view .mca-row-label {
   font-size: 0.82rem;
   font-weight: var(--font-semi-medium, 500);
   color: var(--text-normal);
@@ -618,54 +549,124 @@
   white-space: nowrap;
 }
 
-.mod-correlation-report .mca-row-right {
+.mca-view .mca-row-sub {
+  font-size: 0.71rem;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.mca-view .mca-row-right {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
 }
 
-.mod-correlation-report .mca-row-meta {
+.mca-view .mca-row-meta {
   font-size: 0.74rem;
   color: var(--icon-color, var(--text-muted));
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
+/* ── Плитки сфер (Обзор) ────────────────────────────────────────────────── */
+
+.mca-view .mca-domain-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mca-view button.mca-domain-tile {
+  width: 100%;
+  height: auto !important;
+  min-height: 64px !important;
+  padding: 12px 14px !important;
+  border-radius: var(--radius-sm, 10px) !important;
+  background: var(--background-primary) !important;
+  box-shadow: var(--shadow-input, 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border))) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  white-space: normal !important;
+  gap: 6px;
+  transition: background 75ms ease-out;
+}
+
+.mca-view button.mca-domain-tile:hover {
+  background: var(--background-modifier-hover) !important;
+}
+
+.mca-view .mca-domain-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+
+.mca-view .mca-domain-tile-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: var(--font-semibold, 600);
+  color: var(--color-base-100, var(--text-normal));
+}
+
+.mca-view .mca-domain-tile-meta {
+  font-size: 0.73rem;
+  line-height: 1.35;
+  color: var(--icon-color, var(--text-muted));
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Семантические бейджи ───────────────────────────────────────────────── */
 
-.mod-correlation-report .mca-badge {
+.mca-view .mca-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 48px;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: var(--pill-radius, var(--radius-l, 18px));
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
   font-size: 0.74rem;
   font-weight: var(--font-bold, 700);
   font-variant-numeric: tabular-nums;
-  text-box-trim: trim-both;
-  text-box-edge: cap alphabetic;
   white-space: nowrap;
   color: var(--icon-color, var(--text-muted));
   background: var(--trans-faint-10, var(--background-secondary));
   box-shadow: inset 0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border));
 }
 
-.mod-correlation-report .mca-badge.is-up {
+.mca-view .mca-badge.is-up {
   color: var(--color-green, #4aab80);
   background: color-mix(in oklch, var(--color-green, #4aab80) 14%, transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in oklch, var(--color-green, #4aab80) 35%, transparent);
 }
 
-.mod-correlation-report .mca-badge.is-down {
+.mca-view .mca-badge.is-down {
   color: var(--color-red, #d85b57);
   background: color-mix(in oklch, var(--color-red, #d85b57) 14%, transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in oklch, var(--color-red, #d85b57) 35%, transparent);
 }
 
-.mod-correlation-report .mca-chevron {
+.mca-view .mca-badge.is-warn {
+  color: var(--color-orange, #e5a158);
+  background: color-mix(in oklch, var(--color-orange, #e5a158) 14%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in oklch, var(--color-orange, #e5a158) 38%, transparent);
+}
+
+.mca-view .mca-domain-tile-top .mca-badge {
+  min-width: 22px;
+  padding: 2px 7px;
+  font-size: 0.7rem;
+}
+
+.mca-view .mca-chevron {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -678,64 +679,57 @@
     color var(--anim-super-smooth, 75ms ease-out);
 }
 
-.mod-correlation-report .mca-chevron svg {
+.mca-view .mca-chevron svg {
   width: 14px;
   height: 14px;
   stroke-width: 2;
 }
 
-.mod-correlation-report .mca-corr-card.is-expanded .mca-chevron,
-.mod-correlation-report .mca-pr-details.is-open .mca-chevron {
+.mca-view .mca-corr-card.is-expanded .mca-chevron,
+.mca-view .mca-pr-details.is-open .mca-chevron {
   transform: rotate(90deg);
   color: var(--text-normal);
 }
 
 /* ── Кнопка «Показать ещё» ──────────────────────────────────────────────── */
 
-.mod-correlation-report button.mca-ghost-btn {
-  appearance: none;
-  border: none;
-  outline: none;
-  box-shadow: none;
-  contain: content;
+.mca-view button.mca-ghost-btn {
   align-self: center;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: var(--radius-s, 8px);
-  -electron-corner-smoothing: var(--corner-smoothing, 60%);
-  background: var(--interactive-normal);
-  color: var(--icon-color, var(--text-muted));
-  font-family: var(--font-interface);
-  font-size: 0.74rem;
-  font-weight: var(--font-semi-medium, 500);
-  text-box-trim: trim-both;
-  text-box-edge: cap alphabetic;
-  cursor: pointer;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: var(--radius-s, 8px) !important;
+  background: var(--interactive-normal) !important;
+  color: var(--icon-color, var(--text-muted)) !important;
+  font-size: 0.74rem !important;
+  font-weight: var(--font-semi-medium, 500) !important;
   transition:
     background var(--anim-super-smooth, 75ms ease-out),
     color var(--anim-super-smooth, 75ms ease-out);
 }
 
-.mod-correlation-report button.mca-ghost-btn:hover {
-  background: var(--interactive-hover);
-  color: var(--text-normal);
-}
-
-.mod-correlation-report button.mca-ghost-btn:active {
-  filter: opacity(65%);
+.mca-view button.mca-ghost-btn:hover {
+  background: var(--interactive-hover) !important;
+  color: var(--text-normal) !important;
 }
 
 /* ── График рассеяния ───────────────────────────────────────────────────── */
 
-.mod-correlation-report .mca-plot-host {
+.mca-view .mca-plot-host {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: none;
   box-shadow: inset 0 0.5px 0 0 var(--trans-faint-20, var(--background-modifier-border));
   cursor: default;
 }
 
-.mod-correlation-report .mca-scatter-svg {
+.mca-view .mca-plot-caption {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  line-height: 1.35;
+}
+
+.mca-view .mca-scatter-svg {
   display: block;
   user-select: none;
   background: var(--trans-faint-05, var(--background-secondary));
@@ -743,49 +737,49 @@
   box-shadow: inset 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border));
 }
 
-.mod-correlation-report .mca-axis {
+.mca-view .mca-axis {
   stroke: var(--trans-faint-30, var(--background-modifier-border));
   stroke-width: 1;
   fill: none;
 }
 
-.mod-correlation-report .mca-trend-line {
+.mca-view .mca-trend-line {
   stroke-width: 2;
   stroke-dasharray: 4 3;
 }
 
-.mod-correlation-report .mca-trend-line.is-up {
+.mca-view .mca-trend-line.is-up {
   stroke: var(--color-green, #4aab80);
 }
 
-.mod-correlation-report .mca-trend-line.is-down {
+.mca-view .mca-trend-line.is-down {
   stroke: var(--color-red, #d85b57);
 }
 
-.mod-correlation-report .mca-scatter-dot {
+.mca-view .mca-scatter-dot {
   fill: var(--interactive-accent);
   stroke: var(--background-primary);
   stroke-width: 1;
   opacity: 0.85;
 }
 
-.mod-correlation-report .mca-axis-label {
+.mca-view .mca-axis-label {
   font-size: 9px;
   fill: var(--icon-color, var(--text-muted));
   font-family: var(--font-interface);
 }
 
-.mod-correlation-report .mca-axis-x {
+.mca-view .mca-axis-x {
   text-anchor: end;
 }
 
-.mod-correlation-report .mca-axis-y {
+.mca-view .mca-axis-y {
   text-anchor: start;
 }
 
 /* ── Сворачиваемый блок «Дни рекордов» + Таблица Velocity ───────────────── */
 
-.mod-correlation-report .mca-pr-details {
+.mca-view .mca-pr-details {
   gap: 0;
   box-shadow:
     var(--glass-base-m, none),
@@ -794,67 +788,56 @@
     var(--shadow-setting-items, none);
 }
 
-.mod-correlation-report button.mca-pr-summary {
-  appearance: none;
-  border: none;
-  outline: none;
-  box-shadow: none;
-  contain: content;
+.mca-view button.mca-pr-summary {
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  height: auto !important;
+  min-height: 28px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
   gap: 8px;
-  padding: 2px 0;
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
+  padding: 2px 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
   user-select: none;
   text-align: left;
-  font-family: var(--font-interface);
 }
 
-.mod-correlation-report button.mca-pr-summary:focus-visible {
-  box-shadow: var(--shadow-input-active, 0 0 0 2.5px var(--interactive-accent));
-  border-radius: var(--radius-xs, 6px);
-}
-
-.mod-correlation-report .mca-pr-summary-left {
+.mca-view .mca-pr-summary-left {
   display: flex;
   align-items: center;
   gap: 7px;
 }
 
-.mod-correlation-report .mca-pr-collapse {
+.mca-view .mca-pr-collapse {
   display: grid;
   grid-template-rows: 0fr;
   transition: grid-template-rows 180ms var(--vl-ease-out, cubic-bezier(0.3, 0.75, 0, 1));
 }
 
-.mod-correlation-report .mca-pr-collapse.is-open {
+.mca-view .mca-pr-collapse.is-open {
   grid-template-rows: 1fr;
 }
 
-.mod-correlation-report .mca-pr-collapse-inner {
+.mca-view .mca-pr-collapse-inner {
   overflow: hidden;
   min-height: 0;
 }
 
-.mod-correlation-report .mca-pr-body {
+.mca-view .mca-pr-body {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin-top: 12px;
   padding-top: 10px;
-  border-top: none;
   box-shadow: inset 0 0.5px 0 0 var(--trans-faint-20, var(--background-modifier-border));
 }
 
-.mod-correlation-report .mca-pr-warning {
+.mca-view .mca-pr-warning {
   font-size: 0.74rem;
   line-height: 1.35;
   padding: 8px 10px;
-  border: none;
   border-radius: var(--radius-s, 8px);
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
   background: color-mix(in oklch, var(--color-orange, #e5a158) 12%, transparent);
@@ -862,24 +845,20 @@
   color: var(--color-orange, #e5a158);
 }
 
-.mod-correlation-report .mca-pr-table-wrap {
+.mca-view .mca-pr-table-wrap {
   width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
-.mod-correlation-report .mca-pr-table-wrap::-webkit-scrollbar {
-  display: none;
-}
-
-.mod-correlation-report .mca-pr-table {
+.mca-view .mca-pr-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
 }
 
-.mod-correlation-report .mca-pr-table thead th {
+.mca-view .mca-pr-table thead th {
   text-align: left;
   padding: 6px 10px;
   font-size: 0.72rem;
@@ -890,107 +869,100 @@
   white-space: nowrap;
 }
 
-.mod-correlation-report .mca-pr-table thead th:not(:first-child) {
+.mca-view .mca-pr-table thead th:not(:first-child) {
   text-align: right;
 }
 
-.mod-correlation-report .mca-pr-table tbody tr:nth-child(even) {
+.mca-view .mca-pr-table tbody tr:nth-child(even) {
   background: var(--table-row-bg, var(--trans-faint-05, transparent));
 }
 
-.mod-correlation-report .mca-pr-table tbody tr.is-low-sample td {
+.mca-view .mca-pr-table tbody tr.is-low-sample td {
   opacity: 0.72;
 }
 
-.mod-correlation-report .mca-pr-table tbody td {
+.mca-view .mca-pr-table tbody td {
   padding: 7px 10px;
   border: none;
   vertical-align: middle;
 }
 
-.mod-correlation-report .mca-pr-table tbody td:not(:first-child) {
+.mca-view .mca-pr-table tbody td:not(:first-child) {
   border-left: 1px solid var(--table-border-color, var(--trans-faint-20, var(--background-modifier-border)));
   text-align: right;
   white-space: nowrap;
 }
 
-.mod-correlation-report .mca-pr-td-name {
+.mca-view .mca-pr-td-name {
   font-weight: var(--font-semi-medium, 500);
   color: var(--text-normal);
   min-width: 140px;
 }
 
-.mod-correlation-report .mca-low-tag {
+.mca-view .mca-low-tag {
   margin-left: 6px;
   font-size: 0.68rem;
   font-weight: var(--font-semi-medium, 500);
   color: var(--text-faint);
 }
 
-.mod-correlation-report .mca-pr-td-num {
+.mca-view .mca-pr-td-num {
   color: var(--text-normal);
 }
 
-/* ── Адаптация под iPadOS / Touch ───────────────────────────────────────── */
-
-body.is-mobile .modal.mod-correlation-report .modal-content,
-body.is-tablet .modal.mod-correlation-report .modal-content {
-  padding: calc(16px + var(--safe-area-inset-top, 0px)) 16px calc(20px + var(--safe-area-inset-bottom, 0px));
-}
-
-body.is-mobile .mod-correlation-report button.mca-seg-btn,
-body.is-tablet .mod-correlation-report button.mca-seg-btn {
-  min-height: 38px;
-  height: 38px;
-  padding: 0 14px;
-  font-size: 0.82rem;
-}
-
-body.is-mobile .mod-correlation-report button.mca-ghost-btn,
-body.is-tablet .mod-correlation-report button.mca-ghost-btn {
-  min-height: 40px;
-  height: 40px;
-  padding: 0 16px;
-  font-size: 0.82rem;
-}
-
-body.is-mobile .mod-correlation-report .mca-corr-card,
-body.is-tablet .mod-correlation-report .mca-corr-card {
-  min-height: 44px;
-  padding: 12px 14px;
-}
-
-body.is-mobile .mod-correlation-report .mca-list-row,
-body.is-tablet .mod-correlation-report .mca-list-row {
-  padding: 9px 2px;
-}
-
-body.is-mobile .mod-correlation-report button.mca-pr-summary,
-body.is-tablet .mod-correlation-report button.mca-pr-summary {
-  min-height: 40px;
-}
-
-body.is-mobile .mca-view button.mca-pr-summary,
-body.is-tablet .mca-view button.mca-pr-summary {
-  min-height: 40px;
-}
+/* ── Адаптация под iPadOS / Touch и узкие экраны ────────────────────────── */
 
 body.is-mobile .mca-view,
 body.is-tablet .mca-view {
   padding: 14px 14px 28px !important;
 }
 
+body.is-mobile .mca-view button.mca-seg-btn,
+body.is-tablet .mca-view button.mca-seg-btn {
+  min-height: 38px !important;
+  height: 38px !important;
+  padding: 0 14px !important;
+  font-size: 0.82rem !important;
+}
+
 body.is-mobile .mca-view button.mca-tab-btn,
 body.is-tablet .mca-view button.mca-tab-btn {
-  height: 40px;
-  padding: 0 14px;
-  font-size: 0.84rem;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 14px !important;
+  font-size: 0.84rem !important;
 }
 
 body.is-mobile .mca-view button.mca-icon-btn,
 body.is-tablet .mca-view button.mca-icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+}
+
+body.is-mobile .mca-view button.mca-ghost-btn,
+body.is-tablet .mca-view button.mca-ghost-btn {
+  min-height: 40px !important;
+  height: 40px !important;
+  padding: 0 16px !important;
+  font-size: 0.82rem !important;
+}
+
+body.is-mobile .mca-view .mca-corr-card,
+body.is-tablet .mca-view .mca-corr-card {
+  min-height: 44px;
+  padding: 12px 14px;
+}
+
+body.is-mobile .mca-view .mca-list-row,
+body.is-tablet .mca-view .mca-list-row {
+  padding: 9px 2px;
+}
+
+body.is-mobile .mca-view button.mca-pr-summary,
+body.is-tablet .mca-view button.mca-pr-summary {
+  min-height: 40px !important;
 }
 
 @media (max-width: 900px) {
