@@ -2,20 +2,39 @@ import { App, Notice, Plugin, PluginSettingTab, Setting } from "obsidian";
 import {
   collectDailyRecords,
   FocusFallbackIndex,
+  ProjectFocusIndex,
   ReadingLogIndex,
   readFocusSectionFallbackIndex,
+  readProjectFocusIndex,
   readReadingLogIndex,
   readValuesCompassIndex,
   ValuesCompassDailyIndex,
 } from "./data-collector";
 import { analyzeRecords } from "./engine";
-import { CorrelationReportModal } from "./report-modal";
+import {
+  CORRELATION_ANALYTICS_VIEW_TYPE,
+  CorrelationAnalyticsView,
+} from "./analytics-view";
 import {
   AnalyticsReport,
+  AnalyticsTabId,
   CorrelationAnalyticsSettings,
   DailyRecord,
   DEFAULT_SETTINGS,
 } from "./types";
+
+function parseAnalyticsTabId(raw: unknown): AnalyticsTabId | undefined {
+  if (
+    raw === "overview" ||
+    raw === "diary" ||
+    raw === "health" ||
+    raw === "english" ||
+    raw === "projects"
+  ) {
+    return raw;
+  }
+  return undefined;
+}
 import {
   detectWorkoutRecordDays,
   syncRecordFlagsToDiaryFrontmatter,
@@ -176,6 +195,7 @@ export default class MyCorrelationAnalyticsPlugin extends Plugin {
     valuesIndex: ValuesCompassDailyIndex;
     readingLogIndex: ReadingLogIndex;
     focusFallbackIndex: FocusFallbackIndex;
+    projectFocusIndex: ProjectFocusIndex;
     workoutScan: WorkoutHistoryScanResult;
   } | null = null;
 
@@ -183,15 +203,29 @@ export default class MyCorrelationAnalyticsPlugin extends Plugin {
     await this.loadSettingsData();
     this.addSettingTab(new CorrelationSettingTab(this.app, this));
 
-    this.addRibbonIcon("trending-up", "Дневник: Аналитика корреляций", () => {
-      this.openAnalyticsReport();
+    this.registerView(
+      CORRELATION_ANALYTICS_VIEW_TYPE,
+      (leaf) => new CorrelationAnalyticsView(leaf, this)
+    );
+
+    this.registerObsidianProtocolHandler("my-analytics", (params) => {
+      const daysNum = params.days !== undefined ? Number(params.days) : undefined;
+      void this.openAnalyticsView({
+        days:
+          daysNum !== undefined && Number.isFinite(daysNum) ? daysNum : undefined,
+        tab: parseAnalyticsTabId(params.tab),
+      });
+    });
+
+    this.addRibbonIcon("trending-up", "Аналитика связей", () => {
+      void this.openAnalyticsView();
     });
 
     this.addCommand({
       id: "run-correlation-analytics",
-      name: "Дневник: Рассчитать корреляции привычек и рекордов",
+      name: "Аналитика связей: Открыть обзор",
       callback: () => {
-        this.openAnalyticsReport();
+        void this.openAnalyticsView();
       },
     });
 
@@ -220,19 +254,27 @@ export default class MyCorrelationAnalyticsPlugin extends Plugin {
     valuesIndex: ValuesCompassDailyIndex;
     readingLogIndex: ReadingLogIndex;
     focusFallbackIndex: FocusFallbackIndex;
+    projectFocusIndex: ProjectFocusIndex;
     workoutScan: WorkoutHistoryScanResult;
   }> {
-    const [valuesIndex, readingLogIndex, focusFallbackIndex, workoutScan] =
-      await Promise.all([
-        readValuesCompassIndex(this.app, this.settings.valuesCompassPath),
-        readReadingLogIndex(this.app, this.settings.readingLogPath),
-        readFocusSectionFallbackIndex(this.app, this.settings.diaryFolder),
-        detectWorkoutRecordDays(this.app, this.settings.workoutsFolder),
-      ]);
+    const [
+      valuesIndex,
+      readingLogIndex,
+      focusFallbackIndex,
+      projectFocusIndex,
+      workoutScan,
+    ] = await Promise.all([
+      readValuesCompassIndex(this.app, this.settings.valuesCompassPath),
+      readReadingLogIndex(this.app, this.settings.readingLogPath),
+      readFocusSectionFallbackIndex(this.app, this.settings.diaryFolder),
+      readProjectFocusIndex(this.app, this.settings.diaryFolder),
+      detectWorkoutRecordDays(this.app, this.settings.workoutsFolder),
+    ]);
     this.externalCache = {
       valuesIndex,
       readingLogIndex,
       focusFallbackIndex,
+      projectFocusIndex,
       workoutScan,
     };
     return this.externalCache;
@@ -245,6 +287,7 @@ export default class MyCorrelationAnalyticsPlugin extends Plugin {
       valuesIndex: cache?.valuesIndex ?? null,
       readingLogIndex: cache?.readingLogIndex ?? null,
       focusFallbackIndex: cache?.focusFallbackIndex ?? null,
+      projectFocusIndex: cache?.projectFocusIndex ?? null,
       workoutDatesSet: cache?.workoutScan.workoutDatesSet ?? null,
       workoutMetricsByDate: cache?.workoutScan.workoutMetricsByDate ?? null,
     });
@@ -257,6 +300,7 @@ export default class MyCorrelationAnalyticsPlugin extends Plugin {
       valuesIndex: cache.valuesIndex,
       readingLogIndex: cache.readingLogIndex,
       focusFallbackIndex: cache.focusFallbackIndex,
+      projectFocusIndex: cache.projectFocusIndex,
       workoutDatesSet: cache.workoutScan.workoutDatesSet,
       workoutMetricsByDate: cache.workoutScan.workoutMetricsByDate,
     });
@@ -293,12 +337,30 @@ export default class MyCorrelationAnalyticsPlugin extends Plugin {
     });
   }
 
-  public openAnalyticsReport(days: number = 30): void {
-    const records = this.getRawRecords();
-    if (records.length < 4) {
-      new Notice("В папке «Ежедневник» найдено меньше 4 записей с датами.");
-      return;
+  public async openAnalyticsView(options?: {
+    days?: number;
+    tab?: AnalyticsTabId;
+  }): Promise<void> {
+    const existing = this.app.workspace.getLeavesOfType(
+      CORRELATION_ANALYTICS_VIEW_TYPE
+    );
+    const leaf =
+      existing[0] ?? this.app.workspace.getLeaf("tab");
+
+    if (!existing[0]) {
+      await leaf.setViewState({
+        type: CORRELATION_ANALYTICS_VIEW_TYPE,
+        active: true,
+      });
     }
-    new CorrelationReportModal(this.app, this, records, days).open();
+
+    this.app.workspace.revealLeaf(leaf);
+    if (leaf.view instanceof CorrelationAnalyticsView && options) {
+      leaf.view.setContext(options);
+    }
+  }
+
+  public openAnalyticsReport(days: number = 30, tab?: AnalyticsTabId): void {
+    void this.openAnalyticsView({ days, tab });
   }
 }

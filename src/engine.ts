@@ -1,5 +1,6 @@
 // src/engine.ts
 import {
+  AnalyticsTabId,
   DailyRecord,
   MetricCorrelation,
   HabitImpact,
@@ -15,6 +16,11 @@ import {
   TargetMetricKey,
   WhitelistPairSpec,
 } from "./types";
+import {
+  buildAttentionPoints,
+  computeOverviewStats,
+  computeThresholdInsights,
+} from "./insights";
 
 export const SOCIAL_LIMIT_MIN = 30;
 export const MIN_PAIR_SAMPLE = 14;
@@ -46,7 +52,10 @@ export const METRIC_GROUPS: Record<string, MetricGroup> = {
   workoutSetsCount: "activity",
   workoutTotalReps: "activity",
   workoutTonnageKg: "activity",
+  workoutDifficulty: "activity",
   focusHours: "focus",
+  studyFocusHours: "focus",
+  threeDFocusHours: "focus",
   socialMinutes: "digital",
   screenHours: "digital",
   без_соцсетей: "digital",
@@ -865,7 +874,296 @@ export const WHITELISTED_METRIC_PAIRS: readonly WhitelistPairSpec[] = [
     label: "Грамматика ↔ Глубокая работа",
     rationale: "Сопряжённость упражнений по грамматике с общим учебным ритмом",
   },
+  // ── Сложность тренировок (1–5) ──────────────────────────────────────────
+  {
+    id: "workout_diff_energy_lag1",
+    leftKey: "workoutDifficulty",
+    leftType: "numeric",
+    leftGroup: "activity",
+    leftLabel: "Сложность тренировки (1–5)",
+    rightKey: "energy",
+    rightGroup: "wellbeing",
+    rightLabel: "Энергия",
+    rightUnit: "балла",
+    direction: "→",
+    lagDays: 1,
+    label: "Сложность тренировки → Энергия (+1 дн.)",
+    rationale: "Влияние тяжести тренировки на восстановление и энергию на следующий день",
+  },
+  {
+    id: "workout_diff_sleep_lag1",
+    leftKey: "workoutDifficulty",
+    leftType: "numeric",
+    leftGroup: "activity",
+    leftLabel: "Сложность тренировки (1–5)",
+    rightKey: "sleepHours",
+    rightGroup: "sleep",
+    rightLabel: "Длительность сна (ч)",
+    rightUnit: "ч",
+    direction: "→",
+    lagDays: 1,
+    label: "Сложность тренировки → Сон (+1 дн.)",
+    rationale: "Потребность во сне после тяжёлой силовой нагрузки",
+  },
+  {
+    id: "sleep_workout_diff",
+    leftKey: "sleepHours",
+    leftType: "numeric",
+    leftGroup: "sleep",
+    leftLabel: "Длительность сна (ч)",
+    rightKey: "workoutDifficulty",
+    rightGroup: "activity",
+    rightLabel: "Сложность тренировки (1–5)",
+    rightUnit: "балла",
+    direction: "→",
+    lagDays: 0,
+    label: "Сон → Сложность тренировки",
+    rationale: "Достаточный сон позволяет выдерживать более интенсивную тренировку",
+  },
+  {
+    id: "calories_workout_diff_lag1",
+    leftKey: "calories",
+    leftType: "numeric",
+    leftGroup: "nutrition",
+    leftLabel: "Калории (ккал)",
+    rightKey: "workoutDifficulty",
+    rightGroup: "activity",
+    rightLabel: "Сложность тренировки (1–5)",
+    rightUnit: "балла",
+    direction: "→",
+    lagDays: 1,
+    label: "Калории накануне → Сложность тренировки (+1 дн.)",
+    rationale: "Энергетический запас рациона перед тренировочным днём",
+  },
+  // ── Факторы практики английского ────────────────────────────────────────
+  {
+    id: "sleep_grammar",
+    leftKey: "sleepHours",
+    leftType: "numeric",
+    leftGroup: "sleep",
+    leftLabel: "Длительность сна (ч)",
+    rightKey: "grammarExercises",
+    rightGroup: "learning",
+    rightLabel: "Грамматика (упр.)",
+    rightUnit: "упр.",
+    direction: "→",
+    lagDays: 0,
+    label: "Сон → Грамматика",
+    rationale: "Влияние сна на объём практики английской грамматики",
+  },
+  {
+    id: "energy_grammar",
+    leftKey: "energy",
+    leftType: "numeric",
+    leftGroup: "wellbeing",
+    leftLabel: "Энергия",
+    rightKey: "grammarExercises",
+    rightGroup: "learning",
+    rightLabel: "Грамматика (упр.)",
+    rightUnit: "упр.",
+    direction: "→",
+    lagDays: 0,
+    label: "Энергия → Грамматика",
+    rationale: "Связь уровня энергии с объёмом упражнений по грамматике",
+  },
+  {
+    id: "social_grammar",
+    leftKey: "socialMinutes",
+    leftType: "numeric",
+    leftGroup: "digital",
+    leftLabel: "Скроллинг соцсетей (мин)",
+    rightKey: "grammarExercises",
+    rightGroup: "learning",
+    rightLabel: "Грамматика (упр.)",
+    rightUnit: "упр.",
+    direction: "→",
+    lagDays: 0,
+    label: "Соцсети → Грамматика",
+    rationale: "Вытеснение языковой практики скроллингом",
+  },
+  {
+    id: "social_sr_cards",
+    leftKey: "socialMinutes",
+    leftType: "numeric",
+    leftGroup: "digital",
+    leftLabel: "Скроллинг соцсетей (мин)",
+    rightKey: "srCardsReviewed",
+    rightGroup: "learning",
+    rightLabel: "SR-карточки",
+    rightUnit: "шт",
+    direction: "→",
+    lagDays: 0,
+    label: "Соцсети → SR-карточки",
+    rationale: "Влияние соцсетей на объём повторения карточек",
+  },
+  {
+    id: "social_pages",
+    leftKey: "socialMinutes",
+    leftType: "numeric",
+    leftGroup: "digital",
+    leftLabel: "Скроллинг соцсетей (мин)",
+    rightKey: "pagesRead",
+    rightGroup: "reading",
+    rightLabel: "Чтение (стр.)",
+    rightUnit: "стр.",
+    direction: "→",
+    lagDays: 0,
+    label: "Соцсети → Чтение",
+    rationale: "Конкуренция соцсетей со временем на чтение книг",
+  },
+  {
+    id: "sleep_pages",
+    leftKey: "sleepHours",
+    leftType: "numeric",
+    leftGroup: "sleep",
+    leftLabel: "Длительность сна (ч)",
+    rightKey: "pagesRead",
+    rightGroup: "reading",
+    rightLabel: "Чтение (стр.)",
+    rightUnit: "стр.",
+    direction: "→",
+    lagDays: 0,
+    label: "Сон → Чтение",
+    rationale: "Влияние сна на объём утреннего и дневного чтения",
+  },
+  // ── Фокус по Учёбе и 3D ─────────────────────────────────────────────────
+  {
+    id: "sleep_study_focus",
+    leftKey: "sleepHours",
+    leftType: "numeric",
+    leftGroup: "sleep",
+    leftLabel: "Длительность сна (ч)",
+    rightKey: "studyFocusHours",
+    rightGroup: "focus",
+    rightLabel: "Фокус: Учёба (ч)",
+    rightUnit: "ч",
+    direction: "→",
+    lagDays: 0,
+    label: "Сон → Фокус по Учёбе",
+    rationale: "Влияние сна на длительность учебных фокус-сессий",
+  },
+  {
+    id: "social_study_focus",
+    leftKey: "socialMinutes",
+    leftType: "numeric",
+    leftGroup: "digital",
+    leftLabel: "Скроллинг соцсетей (мин)",
+    rightKey: "studyFocusHours",
+    rightGroup: "focus",
+    rightLabel: "Фокус: Учёба (ч)",
+    rightUnit: "ч",
+    direction: "→",
+    lagDays: 0,
+    label: "Соцсети → Фокус по Учёбе",
+    rationale: "Влияние соцсетей на глубокую работу по учёбе",
+  },
+  {
+    id: "energy_study_focus",
+    leftKey: "energy",
+    leftType: "numeric",
+    leftGroup: "wellbeing",
+    leftLabel: "Энергия",
+    rightKey: "studyFocusHours",
+    rightGroup: "focus",
+    rightLabel: "Фокус: Учёба (ч)",
+    rightUnit: "ч",
+    direction: "↔",
+    lagDays: 0,
+    label: "Энергия ↔ Фокус по Учёбе",
+    rationale: "Сопряжённость энергии и объёма работы над учебными проектами",
+  },
+  {
+    id: "sleep_3d_focus",
+    leftKey: "sleepHours",
+    leftType: "numeric",
+    leftGroup: "sleep",
+    leftLabel: "Длительность сна (ч)",
+    rightKey: "threeDFocusHours",
+    rightGroup: "focus",
+    rightLabel: "Фокус: 3D (ч)",
+    rightUnit: "ч",
+    direction: "→",
+    lagDays: 0,
+    label: "Сон → Фокус по 3D",
+    rationale: "Влияние сна на длительность сессий в 3D-проектах",
+  },
+  {
+    id: "social_3d_focus",
+    leftKey: "socialMinutes",
+    leftType: "numeric",
+    leftGroup: "digital",
+    leftLabel: "Скроллинг соцсетей (мин)",
+    rightKey: "threeDFocusHours",
+    rightGroup: "focus",
+    rightLabel: "Фокус: 3D (ч)",
+    rightUnit: "ч",
+    direction: "→",
+    lagDays: 0,
+    label: "Соцсети → Фокус по 3D",
+    rationale: "Влияние соцсетей на объём работы над 3D-проектами",
+  },
+  {
+    id: "energy_3d_focus",
+    leftKey: "energy",
+    leftType: "numeric",
+    leftGroup: "wellbeing",
+    leftLabel: "Энергия",
+    rightKey: "threeDFocusHours",
+    rightGroup: "focus",
+    rightLabel: "Фокус: 3D (ч)",
+    rightUnit: "ч",
+    direction: "↔",
+    lagDays: 0,
+    label: "Энергия ↔ Фокус по 3D",
+    rationale: "Сопряжённость уровня энергии и работы в 3D",
+  },
 ];
+
+function domainsForMetricKey(key: string): AnalyticsTabId[] {
+  const healthKeys = new Set([
+    "calories",
+    "protein",
+    "fats",
+    "carbs",
+    "диета",
+    "weight",
+    "тренировка",
+    "steps",
+    "workoutDurationMin",
+    "workoutSetsCount",
+    "workoutTotalReps",
+    "workoutTonnageKg",
+    "workoutDifficulty",
+  ]);
+  const englishKeys = new Set([
+    "pagesRead",
+    "чтение",
+    "srCardsReviewed",
+    "grammarExercises",
+  ]);
+  const projectKeys = new Set([
+    "focusHours",
+    "studyFocusHours",
+    "threeDFocusHours",
+  ]);
+
+  if (healthKeys.has(key)) return ["health"];
+  if (englishKeys.has(key)) return ["english"];
+  if (projectKeys.has(key)) return ["projects"];
+  return ["diary"];
+}
+
+function inferDomainsForPair(leftKey: string, rightKey: string): AnalyticsTabId[] {
+  const set = new Set<AnalyticsTabId>([
+    ...domainsForMetricKey(leftKey),
+    ...domainsForMetricKey(rightKey),
+  ]);
+  if (leftKey === "dayProgressPct" || rightKey === "dayProgressPct") {
+    set.add("diary");
+    set.add("projects");
+  }
+  return Array.from(set);
+}
 
 export function variance(xs: number[]): number {
   if (xs.length < 2) return 0;
@@ -1273,7 +1571,8 @@ export function analyzeRecordDaysComparisons(
   addNumericRow("prev_protein", "Белки накануне", "г", true, (r) => prevRecordOf(r)?.protein ?? null);
   addNumericRow("prev_focusHours", "Фокус накануне", "ч", true, (r) => prevRecordOf(r)?.focusHours ?? null);
 
-  // Объём самой тренировки
+  // Объём и сложность самой тренировки
+  addNumericRow("workoutDifficulty", "Сложность тренировки", "/5", true, (r) => r.workoutDifficulty);
   addNumericRow("workoutDurationMin", "Длительность тренировки", "мин", true, (r) => r.workoutDurationMin);
   addNumericRow("workoutSetsCount", "Подходов за тренировку", "подх.", true, (r) => r.workoutSetsCount);
   addNumericRow("workoutTotalReps", "Повторений за тренировку", "повт.", true, (r) => r.workoutTotalReps);
@@ -1355,7 +1654,12 @@ function evaluateWhitelistedPairs(slice: DailyRecord[]): {
         points.push({ x: valX, y: valY, dateISO: r.dateISO });
       }
 
-      if (points.length < MIN_PAIR_SAMPLE) {
+      const isWorkoutSparsePair =
+        String(spec.leftKey).startsWith("workout") ||
+        String(spec.rightKey).startsWith("workout");
+      const requiredSample = isWorkoutSparsePair ? 8 : MIN_PAIR_SAMPLE;
+
+      if (points.length < requiredSample) {
         insufficientCount++;
         continue;
       }
@@ -1394,6 +1698,8 @@ function evaluateWhitelistedPairs(slice: DailyRecord[]): {
         strengthLabel: strength,
         isSignificant: true,
         isPositive: roundedR > 0,
+        domains: inferDomainsForPair(String(spec.leftKey), String(spec.rightKey)),
+        confidence: points.length >= 28 ? "stable" : "preliminary",
         sortScore: Math.abs(roundedR),
         basePairKey,
       });
@@ -1477,6 +1783,8 @@ function evaluateWhitelistedPairs(slice: DailyRecord[]): {
         strengthLabel: strength,
         isSignificant: true,
         isPositive: delta > 0,
+        domains: inferDomainsForPair(String(spec.leftKey), String(spec.rightKey)),
+        confidence: totalN >= 28 ? "stable" : "preliminary",
         sortScore: Math.max(Math.abs(effectiveR), Math.min(1, Math.abs(delta) / 2.5)),
         basePairKey,
       });
@@ -1567,6 +1875,7 @@ export function analyzeRecords(
           countTrue: trueVals.length,
           countFalse: falseVals.length,
           summary: `Наблюдаемая связь: в дни с привычкой среднее ${avgTrue.toFixed(1)}${unitSuffix} против ${avgFalse.toFixed(1)}${unitSuffix} без неё (${sign}${delta.toFixed(1)}${unitSuffix}, n = ${nDays} дн.)`,
+          domains: inferDomainsForPair(hKey, t.key),
         });
       }
     }
@@ -1625,6 +1934,7 @@ export function analyzeRecords(
               isPositive: isPos,
               sampleCount: trueNext.length + falseNext.length,
               description: `Наблюдаемая связь на следующий день: среднее ${avgTrue.toFixed(1)} против ${avgFalse.toFixed(1)}`,
+              domains: inferDomainsForPair(hKey, t.key),
               sortScore: Math.abs(diff),
             });
           }
@@ -1646,6 +1956,8 @@ export function analyzeRecords(
       { curKey: "socialMinutes", curLabel: "Соцсети", nextKey: "focusHours", nextLabel: "Фокус" },
       { curKey: "socialMinutes", curLabel: "Соцсети", nextKey: "energy", nextLabel: "Энергия" },
       { curKey: "screenHours", curLabel: "Экран", nextKey: "sleepHours", nextLabel: "Сон" },
+      { curKey: "workoutDifficulty", curLabel: "Сложность трен.", nextKey: "energy", nextLabel: "Энергия" },
+      { curKey: "workoutDifficulty", curLabel: "Сложность трен.", nextKey: "sleepHours", nextLabel: "Сон" },
       { curKey: "workoutSetsCount", curLabel: "Подходы трен.", nextKey: "energy", nextLabel: "Энергия" },
       { curKey: "workoutTonnageKg", curLabel: "Тоннаж трен.", nextKey: "energy", nextLabel: "Энергия" },
       { curKey: "dayProgressPct", curLabel: "План дня", nextKey: "score", nextLabel: "Оценка" },
@@ -1664,7 +1976,8 @@ export function analyzeRecords(
           ys.push(y);
         }
       }
-      if (xs.length < 10) continue;
+      const minLagN = String(spec.curKey).startsWith("workout") ? 7 : 10;
+      if (xs.length < minLagN) continue;
       const rVal = spearmanCorrelation(xs, ys);
       if (rVal === null || Math.abs(rVal) < MIN_SIGNIFICANT_R) continue;
       const roundedR = Math.round(rVal * 100) / 100;
@@ -1676,6 +1989,7 @@ export function analyzeRecords(
         isPositive: roundedR > 0,
         sampleCount: xs.length,
         description: `Корреляция Спирмена на следующий день · n = ${xs.length} парных дней`,
+        domains: inferDomainsForPair(String(spec.curKey), String(spec.nextKey)),
         sortScore: Math.abs(roundedR) * 2,
       });
     }
@@ -1774,15 +2088,30 @@ export function analyzeRecords(
     allRecordsByDate
   );
 
+  const attentionPoints = buildAttentionPoints(
+    slice,
+    allRecordsByDate,
+    socialLimitMin
+  );
+  const thresholdInsights = computeThresholdInsights(
+    slice,
+    allRecordsByDate,
+    socialLimitMin
+  );
+  const overviewStats = computeOverviewStats(slice);
+
   return {
     periodDays: limitDays,
     totalRecords: slice.length,
     topCorrelations: correlations,
     insufficientWhitelistedCount: insufficientCount,
-    topHabitImpacts: habitImpacts.slice(0, 12),
+    topHabitImpacts: habitImpacts.slice(0, 16),
     lagImpacts,
     socialLimitInsights,
     socialStats,
     recordDaysReport,
+    attentionPoints,
+    thresholdInsights,
+    overviewStats,
   };
 }

@@ -104,7 +104,46 @@ interface WorkoutSessionParsed {
   dateISO: string;
   startOrderMs: number;
   durationMin: number | null;
+  difficulty: number | null;
   sets: ParsedSetItem[];
+}
+
+function parseDifficultyLevel(v: unknown): number | null {
+  if (typeof v === "number" && Number.isFinite(v) && v >= 1 && v <= 5) {
+    return Math.round(v);
+  }
+  if (typeof v === "string") {
+    const n = Number(v.trim().replace(",", "."));
+    if (Number.isFinite(n) && n >= 1 && n <= 5) return Math.round(n);
+  }
+  return null;
+}
+
+function estimateFallbackDifficulty(
+  setsCount: number,
+  durationMin: number | null,
+  recordsCount: number,
+  recentSets: number[]
+): number | null {
+  if (setsCount <= 0) return null;
+  const baseline =
+    recentSets.length >= 2
+      ? recentSets.reduce((a, b) => a + b, 0) / recentSets.length
+      : 16;
+  let score = 50;
+  const volDelta = Math.max(-24, Math.min(24, (setsCount / Math.max(1, baseline) - 1) * 40));
+  score += volDelta;
+  score += Math.min(16, recordsCount * 8);
+  if (durationMin !== null && durationMin >= 10 && setsCount >= 4) {
+    const dens = setsCount / durationMin;
+    score += Math.max(-8, Math.min(8, (dens / 0.3 - 1) * 18));
+  }
+  if (setsCount <= 6 && recordsCount === 0) score = Math.min(score, 40);
+  if (score < 28) return 1;
+  if (score < 45) return 2;
+  if (score < 65) return 3;
+  if (score < 82) return 4;
+  return 5;
 }
 
 function parsePositiveDuration(v: unknown): number | null {
@@ -199,6 +238,7 @@ export async function detectWorkoutRecordDays(
     dateISO: string;
     startStr: string;
     durationMin: number | null;
+    difficulty: number | null;
   }> = [];
 
   for (const file of app.vault.getMarkdownFiles()) {
@@ -218,7 +258,8 @@ export async function detectWorkoutRecordDays(
 
     const startStr = cleanText(fm["начало"]);
     const durationMin = parsePositiveDuration(fm["длительность_мин"]);
-    candidateFiles.push({ file, dateISO, startStr, durationMin });
+    const difficulty = parseDifficultyLevel(fm["сложность_тренировки"]);
+    candidateFiles.push({ file, dateISO, startStr, durationMin, difficulty });
   }
 
   const parsedSessions: WorkoutSessionParsed[] = [];
@@ -240,6 +281,7 @@ export async function detectWorkoutRecordDays(
       dateISO: item.dateISO,
       startOrderMs: baseMs + parseStartOffsetMs(item.startStr),
       durationMin: item.durationMin,
+      difficulty: item.difficulty,
       sets,
     });
   }
@@ -266,6 +308,7 @@ export async function detectWorkoutRecordDays(
   const sortedDatesAsc = Array.from(sessionsByDate.keys()).sort((a, b) =>
     a.localeCompare(b)
   );
+  const recentSetsWindow: number[] = [];
 
   for (const dateISO of sortedDatesAsc) {
     const daySessions = sessionsByDate.get(dateISO) ?? [];
@@ -281,6 +324,7 @@ export async function detectWorkoutRecordDays(
 
     let durationSum = 0;
     let hasDuration = false;
+    let explicitDifficulty: number | null = null;
     let setsCount = 0;
     let totalReps = 0;
     let totalHoldSec = 0;
@@ -291,6 +335,12 @@ export async function detectWorkoutRecordDays(
       if (sess.durationMin !== null) {
         durationSum += sess.durationMin;
         hasDuration = true;
+      }
+      if (sess.difficulty !== null) {
+        explicitDifficulty =
+          explicitDifficulty === null
+            ? sess.difficulty
+            : Math.max(explicitDifficulty, sess.difficulty);
       }
       for (const s of sess.sets) {
         setsCount += 1;
@@ -316,16 +366,6 @@ export async function detectWorkoutRecordDays(
       }
     }
 
-    workoutMetricsByDate.set(dateISO, {
-      sessionsCount: daySessions.length,
-      durationMin: hasDuration ? r2(durationSum) : null,
-      setsCount,
-      totalReps: r2(totalReps),
-      totalHoldSec: r2(totalHoldSec),
-      weightedSetsCount,
-      tonnageKg: r2(tonnageKg),
-    });
-
     const dayRecords: string[] = [];
 
     for (const [varKey, grp] of dayVariantGroups.entries()) {
@@ -348,6 +388,31 @@ export async function detectWorkoutRecordDays(
         );
       }
     }
+
+    const resolvedDifficulty =
+      explicitDifficulty ??
+      estimateFallbackDifficulty(
+        setsCount,
+        hasDuration ? r2(durationSum) : null,
+        dayRecords.length,
+        recentSetsWindow
+      );
+
+    if (setsCount > 0) {
+      recentSetsWindow.push(setsCount);
+      if (recentSetsWindow.length > 8) recentSetsWindow.shift();
+    }
+
+    workoutMetricsByDate.set(dateISO, {
+      sessionsCount: daySessions.length,
+      durationMin: hasDuration ? r2(durationSum) : null,
+      setsCount,
+      totalReps: r2(totalReps),
+      totalHoldSec: r2(totalHoldSec),
+      weightedSetsCount,
+      tonnageKg: r2(tonnageKg),
+      difficulty: resolvedDifficulty,
+    });
 
     if (dayRecords.length > 0) {
       recordDaySummariesByDate.set(dateISO, dayRecords);

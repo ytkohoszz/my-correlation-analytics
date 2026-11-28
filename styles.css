@@ -2,40 +2,405 @@
    my-correlation-analytics — Velocity 2.1.0 Island UI
    ========================================================================== */
 
-.modal.mod-correlation-report {
-  width: min(92vw, 660px);
-  max-width: 660px;
-  max-height: 86vh;
-  padding: 0;
-  border: none;
-  border-radius: var(--modal-radius, var(--radius-l, 18px));
-  -electron-corner-smoothing: var(--corner-smoothing, 60%);
-  background: var(--modal-background, var(--background-primary));
-  font-family: var(--font-interface);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.modal.mod-correlation-report .modal-content {
-  padding: 20px 22px 24px;
+.mca-view {
+  padding: 20px 26px 36px !important;
   overflow-y: auto;
+  font-family: var(--font-interface);
+  background: var(--background-primary);
   scrollbar-width: none;
 }
 
-.modal.mod-correlation-report .modal-content::-webkit-scrollbar {
+.mca-view::-webkit-scrollbar {
   display: none;
 }
 
-.mod-correlation-report .mca-root {
+.mca-view * {
+  box-sizing: border-box;
+}
+
+.mca-view .mca-shell {
+  width: min(1160px, 100%);
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
+  gap: 16px;
+}
+
+.mca-view .mca-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mca-view .mca-loading {
+  padding: 48px 16px;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.mca-view .mca-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.mca-view .mca-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* ── Шапка, вкладки, кнопки ─────────────────────────────────────────────── */
+
+.mca-view .mca-header-island {
+  padding: 16px 18px 14px;
   gap: 14px;
+}
+
+.mca-view .mca-head-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mca-view button.mca-icon-btn {
+  appearance: none;
+  border: none;
+  outline: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-xxl, 22px);
+  background: transparent;
+  color: var(--icon-color, var(--text-muted));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 75ms ease-out, color 75ms ease-out;
+}
+
+.mca-view button.mca-icon-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.mca-view button.mca-icon-btn.is-spinning svg {
+  animation: mca-spin 0.8s linear infinite;
+}
+
+@keyframes mca-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mca-view .mca-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.mca-view button.mca-tab-btn {
+  appearance: none;
+  border: none;
+  outline: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: var(--pill-radius, var(--radius-l, 18px));
+  -electron-corner-smoothing: var(--corner-smoothing, 60%);
+  background: var(--background-primary);
+  color: var(--icon-color, var(--text-muted));
+  box-shadow: var(--shadow-input, 0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border)));
+  font-family: var(--font-interface);
+  font-size: 0.8rem;
+  font-weight: var(--font-semi-medium, 500);
+  cursor: pointer;
+  transition: background 75ms ease-out, color 75ms ease-out, box-shadow 150ms;
+}
+
+.mca-view button.mca-tab-btn:hover {
+  color: var(--text-normal);
+}
+
+.mca-view button.mca-tab-btn.is-active {
+  background: var(--color-accent-4, var(--background-modifier-active-hover));
+  color: var(--color-accent-1, var(--text-accent));
+  font-weight: var(--font-semibold, 600);
+  box-shadow: inset 0 0 0 1px var(--color-accent-3, var(--interactive-accent));
+}
+
+.mca-view .mca-tab-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.mca-view .mca-tab-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.mca-view .mca-tab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-orange, #e5a158);
+}
+
+/* ── KPI-полоска и подфильтры ───────────────────────────────────────────── */
+
+.mca-view .mca-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.mca-view .mca-kpi-card {
+  padding: 13px 15px;
+  border-radius: calc(var(--radius-ml, 14px) + 2px);
+  -electron-corner-smoothing: var(--corner-smoothing, 60%);
+  background: var(--trans-faint-05, var(--background-secondary));
+  box-shadow:
+    var(--glass-base-m, none),
+    0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mca-view .mca-kpi-label {
+  font-size: 0.72rem;
+  color: var(--icon-color, var(--text-muted));
+}
+
+.mca-view .mca-kpi-val {
+  font-size: 1.18rem;
+  font-weight: var(--font-semibold, 600);
+  color: var(--color-base-100, var(--text-normal));
+  font-variant-numeric: tabular-nums;
+}
+
+.mca-view .mca-kpi-sub {
+  font-size: 0.72rem;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.mca-view .mca-subfilter-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mca-view button.mca-chip-btn {
+  appearance: none;
+  border: none;
+  outline: none;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--pill-radius, var(--radius-l, 18px));
+  background: var(--trans-faint-05, var(--background-secondary));
+  color: var(--icon-color, var(--text-muted));
+  box-shadow: inset 0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border));
+  font-size: 0.76rem;
+  font-weight: var(--font-semi-medium, 500);
+  cursor: pointer;
+}
+
+.mca-view button.mca-chip-btn.is-active {
+  background: var(--color-accent-4, var(--background-modifier-active-hover));
+  color: var(--color-accent-1, var(--text-accent));
+  box-shadow: inset 0 0 0 1px var(--color-accent-3, var(--interactive-accent));
+}
+
+/* ── Точки внимания ─────────────────────────────────────────────────────── */
+
+.mca-view .mca-island.is-attention-island {
+  box-shadow:
+    var(--glass-base-m, none),
+    0 0 0 0.5px color-mix(in oklch, var(--color-orange, #e5a158) 40%, transparent),
+    inset 3px 0 0 0 color-mix(in oklch, var(--color-orange, #e5a158) 85%, transparent);
+}
+
+.mca-view .mca-sec-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mca-view .mca-att-icon {
+  display: inline-flex;
+  color: var(--color-orange, #e5a158);
+}
+
+.mca-view .mca-att-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.mca-view .mca-calm-ok {
+  font-size: 0.82rem;
+  color: var(--color-green, #4aab80);
+  padding: 4px 2px;
+}
+
+.mca-view .mca-att-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+.mca-view .mca-att-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm, 10px);
+  -electron-corner-smoothing: var(--corner-smoothing, 60%);
+  background: var(--background-primary);
+  box-shadow: 0 0 0 0.5px color-mix(in oklch, var(--color-orange, #e5a158) 32%, var(--background-modifier-border));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mca-view .mca-att-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mca-view .mca-att-title {
+  font-size: 0.84rem;
+  font-weight: var(--font-semibold, 600);
+  color: var(--color-base-100, var(--text-normal));
+}
+
+.mca-view .mca-att-summary {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.mca-view .mca-att-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mca-view .mca-att-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: var(--pill-radius, var(--radius-l, 18px));
+  background: color-mix(in oklch, var(--color-orange, #e5a158) 12%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in oklch, var(--color-orange, #e5a158) 34%, transparent);
+  font-size: 0.73rem;
+}
+
+.mca-view .mca-att-chip-metric {
+  color: var(--text-normal);
+}
+
+.mca-view .mca-att-chip-delta {
+  font-weight: var(--font-bold, 700);
+  color: var(--color-orange, #e5a158);
+  font-variant-numeric: tabular-nums;
+}
+
+.mca-view .mca-att-foot {
+  font-size: 0.7rem;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.mca-view .mca-badge.is-warn {
+  color: var(--color-orange, #e5a158);
+  background: color-mix(in oklch, var(--color-orange, #e5a158) 14%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in oklch, var(--color-orange, #e5a158) 38%, transparent);
+}
+
+/* ── Плитки сфер (Обзор) и доп. строки ──────────────────────────────────── */
+
+.mca-view .mca-domain-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mca-view button.mca-domain-tile {
+  appearance: none;
+  border: none;
+  outline: none;
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: var(--radius-sm, 10px);
+  -electron-corner-smoothing: var(--corner-smoothing, 60%);
+  background: var(--background-primary);
+  box-shadow: var(--shadow-input, 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border)));
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  font-family: var(--font-interface);
+}
+
+.mca-view button.mca-domain-tile:hover {
+  background: var(--background-modifier-hover);
+}
+
+.mca-view .mca-domain-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mca-view .mca-domain-tile-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: var(--font-semibold, 600);
+  color: var(--text-normal);
+}
+
+.mca-view .mca-domain-tile-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mca-view .mca-row-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mca-view .mca-row-sub {
+  font-size: 0.71rem;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.mca-view .mca-plot-caption {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  line-height: 1.35;
 }
 
 /* ── Шапка и сегментный переключатель ───────────────────────────────────── */
 
-.mod-correlation-report .mca-head {
+.mca-view .mca-head {
   padding-bottom: 4px;
 }
 
@@ -603,4 +968,39 @@ body.is-tablet .mod-correlation-report .mca-list-row {
 body.is-mobile .mod-correlation-report button.mca-pr-summary,
 body.is-tablet .mod-correlation-report button.mca-pr-summary {
   min-height: 40px;
+}
+
+body.is-mobile .mca-view button.mca-pr-summary,
+body.is-tablet .mca-view button.mca-pr-summary {
+  min-height: 40px;
+}
+
+body.is-mobile .mca-view,
+body.is-tablet .mca-view {
+  padding: 14px 14px 28px !important;
+}
+
+body.is-mobile .mca-view button.mca-tab-btn,
+body.is-tablet .mca-view button.mca-tab-btn {
+  height: 40px;
+  padding: 0 14px;
+  font-size: 0.84rem;
+}
+
+body.is-mobile .mca-view button.mca-icon-btn,
+body.is-tablet .mca-view button.mca-icon-btn {
+  width: 40px;
+  height: 40px;
+}
+
+@media (max-width: 900px) {
+  .mca-view .mca-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .mca-view .mca-domain-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

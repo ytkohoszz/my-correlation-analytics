@@ -15,6 +15,15 @@ export const DEFAULT_SETTINGS: CorrelationAnalyticsSettings = {
   readingLogPath: "_system/reading-log.json",
 };
 
+export type AnalyticsTabId =
+  | "overview"
+  | "diary"
+  | "health"
+  | "english"
+  | "projects";
+
+export type ConfidenceLevel = "stable" | "preliminary";
+
 export interface WorkoutDayMetrics {
   sessionsCount: number;
   durationMin: number | null;
@@ -23,6 +32,7 @@ export interface WorkoutDayMetrics {
   totalHoldSec: number;
   weightedSetsCount: number;
   tonnageKg: number;
+  difficulty: number | null; // 1..5 (из frontmatter или фолбэк-оценка)
 }
 
 export interface DailyRecord {
@@ -51,6 +61,9 @@ export interface DailyRecord {
   workoutSetsCount: number | null; // число подходов в день тренировки
   workoutTotalReps: number | null; // сумма повторений в день тренировки
   workoutTonnageKg: number | null; // тоннаж доп. веса (повторы * доп_вес_кг)
+  workoutDifficulty: number | null; // сложность_тренировки (1–5)
+  studyFocusHours: number | null; // фокус по проектам Учёбы (ч)
+  threeDFocusHours: number | null; // фокус по проектам 3D (ч)
   bedtime: string | null;
   wakeup: string | null;
   habits: {
@@ -164,6 +177,8 @@ export interface MetricCorrelation {
   strengthLabel?: string;
   isSignificant?: boolean;
   isPositive?: boolean;
+  domains?: AnalyticsTabId[];
+  confidence?: ConfidenceLevel;
 }
 
 export interface HabitImpact {
@@ -176,6 +191,7 @@ export interface HabitImpact {
   countTrue: number;
   countFalse: number;
   summary: string;
+  domains?: AnalyticsTabId[];
 }
 
 export interface LagImpact {
@@ -185,6 +201,62 @@ export interface LagImpact {
   isPositive: boolean;
   sampleCount: number;
   description: string;
+  domains?: AnalyticsTabId[];
+}
+
+export interface AttentionPoint {
+  id: string;
+  domain: Exclude<AnalyticsTabId, "overview">;
+  severity: "high" | "medium";
+  title: string;
+  recentCount14d: number;
+  recentWindowDays: number;
+  summary: string;
+  effects: Array<{
+    metricLabel: string;
+    deltaText: string;
+    detail: string;
+  }>;
+  sampleCount: number;
+  confidence: ConfidenceLevel;
+}
+
+export interface ThresholdInsight {
+  id: string;
+  domains: AnalyticsTabId[];
+  conditionLabel: string;
+  baselineLabel: string;
+  targetLabel: string;
+  avgCondition: number;
+  avgBaseline: number;
+  delta: number;
+  unit: string;
+  higherIsBetter: boolean;
+  isPositiveEffect: boolean;
+  countCondition: number;
+  countBaseline: number;
+  lagDays: number;
+  confidence: ConfidenceLevel;
+  summary: string;
+}
+
+export interface DomainOverviewStats {
+  avgScore: number | null;
+  avgEnergy: number | null;
+  avgSleep: number | null;
+  avgFocusHours: number | null;
+  avgStudyFocusHours: number | null;
+  avgThreeDFocusHours: number | null;
+  avgCalories: number | null;
+  avgProtein: number | null;
+  avgWeight: number | null;
+  avgWorkoutDifficulty: number | null;
+  avgWorkoutDuration: number | null;
+  avgPagesRead: number | null;
+  avgGrammar: number | null;
+  avgSrCards: number | null;
+  studyFocusDays: number;
+  threeDFocusDays: number;
 }
 
 export interface SocialLimitInsight {
@@ -217,4 +289,7 @@ export interface AnalyticsReport {
   socialLimitInsights: SocialLimitInsight[];
   socialStats: SocialStats;
   recordDaysReport: RecordDaysReport;
+  attentionPoints: AttentionPoint[];
+  thresholdInsights: ThresholdInsight[];
+  overviewStats: DomainOverviewStats;
 }

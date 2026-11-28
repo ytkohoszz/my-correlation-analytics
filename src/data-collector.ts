@@ -19,11 +19,23 @@ export interface ValuesCompassDailyIndex {
 
 export type FocusFallbackIndex = Map<string, number>;
 
+export interface ProjectFocusDayData {
+  studyHours: number;
+  threeDHours: number;
+}
+
+export interface ProjectFocusIndex {
+  minStudyDateISO: string | null;
+  minThreeDDateISO: string | null;
+  byDate: Map<string, ProjectFocusDayData>;
+}
+
 export interface CollectDailyRecordsOptions {
   socialLimitMin?: number;
   valuesIndex?: ValuesCompassDailyIndex | null;
   readingLogIndex?: ReadingLogIndex | null;
   focusFallbackIndex?: FocusFallbackIndex | null;
+  projectFocusIndex?: ProjectFocusIndex | null;
   workoutDatesSet?: Set<string> | null;
   workoutMetricsByDate?: Map<string, WorkoutDayMetrics> | null;
 }
@@ -184,6 +196,214 @@ function parseFocusMinutesFromBody(content: string): number | null {
   }
 
   return count > 0 ? totalMin : null;
+}
+
+interface FocusBodyEntry {
+  minutes: number;
+  project: string;
+}
+
+function parseFocusEntriesFromBody(content: string): FocusBodyEntry[] {
+  if (!content) return [];
+  const headingMatch = content.match(/^##\s+Фокус\b[^\r\n]*/im);
+  if (!headingMatch || headingMatch.index === undefined) return [];
+
+  const afterHeading = content.slice(headingMatch.index + headingMatch[0].length);
+  const nextHeadingMatch = afterHeading.match(/\r?\n##\s+/);
+  const sectionText =
+    nextHeadingMatch && nextHeadingMatch.index !== undefined
+      ? afterHeading.slice(0, nextHeadingMatch.index)
+      : afterHeading;
+
+  const out: FocusBodyEntry[] = [];
+  for (const line of sectionText.split(/\r?\n/)) {
+    const durM = line.match(/\(длительность_мин::\s*(\d+(?:[.,]\d+)?)\)/);
+    if (!durM || !durM[1]) continue;
+    const val = Number(durM[1].replace(",", "."));
+    if (!Number.isFinite(val) || val <= 0 || val > 1440) continue;
+    const projM = line.match(/\(проект::\s*([^)]+)\)/);
+    out.push({
+      minutes: val,
+      project: projM && projM[1] ? projM[1].trim() : "",
+    });
+  }
+  return out;
+}
+
+function buildDomainProjectMatcher(app: App): (projectName: string) => "study" | "3d" | null {
+  const studyTokens = new Set<string>([
+    "учёба",
+    "учеба",
+    "диплом",
+    "магистратура",
+    "маи",
+    "реология",
+    "базальт",
+    "па-6",
+    "вибросмешивание",
+    "коллоквиум",
+    "доклад",
+    "экзамен",
+    "лабораторная",
+    "курсовая",
+    "тезисы",
+  ]);
+  const threeDTokens = new Set<string>([
+    "3d",
+    "blender",
+    "speedtree",
+    "substance",
+    "realityscan",
+    "рендер",
+    "моделирование",
+    "анимация",
+    "artstation",
+    "houdini",
+    "zbrush",
+    "geometry nodes",
+  ]);
+
+  const addToken = (set: Set<string>, raw: unknown) => {
+    if (typeof raw === "string") {
+      const clean = raw.trim().toLowerCase();
+      if (clean.length >= 2) set.add(clean);
+    } else if (Array.isArray(raw)) {
+      for (const item of raw) addToken(set, item);
+    }
+  };
+
+  for (const file of app.vault.getMarkdownFiles()) {
+    const fm = app.metadataCache.getFileCache(file)?.frontmatter as
+      | Record<string, unknown>
+      | undefined;
+    if (!fm) continue;
+    const dir = String(fm["направление"] ?? "").trim().toLowerCase();
+    if (dir === "учёба" || dir === "учеба") {
+      addToken(studyTokens, file.basename);
+      addToken(studyTokens, fm["дисциплина"]);
+      addToken(studyTokens, fm["название"]);
+    } else if (dir === "3d") {
+      addToken(threeDTokens, file.basename);
+      addToken(threeDTokens, fm["программы"]);
+      addToken(threeDTokens, fm["темы"]);
+    }
+  }
+
+  return (projectName: string): "study" | "3d" | null => {
+    const low = projectName.trim().toLowerCase();
+    if (!low) return null;
+    if (threeDTokens.has(low)) return "3d";
+    if (studyTokens.has(low)) return "study";
+    for (const tok of threeDTokens) {
+      if (tok.length >= 2 && (low.includes(tok) || tok.includes(low))) {
+        return "3d";
+      }
+    }
+    for (const tok of studyTokens) {
+      if (tok.length >= 3 && (low.includes(tok) || tok.includes(low))) {
+        return "study";
+      }
+    }
+    return null;
+  };
+}
+
+export async function readProjectFocusIndex(
+  app: App,
+  diaryFolder: string = DEFAULT_DIARY_FOLDER
+): Promise<ProjectFocusIndex> {
+  const folderPrefix =
+    normalizePath(diaryFolder || DEFAULT_DIARY_FOLDER).replace(/\/+$/, "") + "/";
+  const maxDateISO = todayLocalISO();
+  const classify = buildDomainProjectMatcher(app);
+
+  const files = app.vault
+    .getMarkdownFiles()
+    .filter((f) => f.path.startsWith(folderPrefix));
+
+  const byDateMtime = new Map<
+    string,
+    { mtime: number; studyMin: number; threeDMin: number }
+  >();
+
+  for (const file of files) {
+    const cache = app.metadataCache.getFileCache(file);
+    const fm = (cache?.frontmatter ?? {}) as Record<string, unknown>;
+
+    const rawDate = String(fm["дата"] ?? file.basename).trim();
+    const match = rawDate.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (!match || !match[1]) continue;
+
+    const dateISO = match[1];
+    if (dateISO < MIN_VALID_DATE_ISO || dateISO > maxDateISO) continue;
+
+    const prev = byDateMtime.get(dateISO);
+    if (prev && file.stat.mtime <= prev.mtime) continue;
+
+    let studyMin = 0;
+    let threeDMin = 0;
+    let matchedFromFm = false;
+
+    const byGoals = fm["фокус_по_целям"];
+    if (byGoals && typeof byGoals === "object" && !Array.isArray(byGoals)) {
+      for (const [proj, rawMin] of Object.entries(
+        byGoals as Record<string, unknown>
+      )) {
+        const mins = parseNum(rawMin, 0.1, 1440);
+        if (mins === null) continue;
+        const dom = classify(proj);
+        if (dom === "study") {
+          studyMin += mins;
+          matchedFromFm = true;
+        } else if (dom === "3d") {
+          threeDMin += mins;
+          matchedFromFm = true;
+        }
+      }
+    }
+
+    if (!matchedFromFm) {
+      let content = "";
+      try {
+        content = await app.vault.cachedRead(file);
+      } catch {
+        continue;
+      }
+      const entries = parseFocusEntriesFromBody(content);
+      for (const e of entries) {
+        const dom = classify(e.project);
+        if (dom === "study") studyMin += e.minutes;
+        else if (dom === "3d") threeDMin += e.minutes;
+      }
+    }
+
+    if (studyMin > 0 || threeDMin > 0) {
+      byDateMtime.set(dateISO, {
+        mtime: file.stat.mtime,
+        studyMin,
+        threeDMin,
+      });
+    }
+  }
+
+  let minStudyDateISO: string | null = null;
+  let minThreeDDateISO: string | null = null;
+  const byDate = new Map<string, ProjectFocusDayData>();
+
+  for (const [dateISO, val] of byDateMtime.entries()) {
+    if (val.studyMin > 0 && (minStudyDateISO === null || dateISO < minStudyDateISO)) {
+      minStudyDateISO = dateISO;
+    }
+    if (val.threeDMin > 0 && (minThreeDDateISO === null || dateISO < minThreeDDateISO)) {
+      minThreeDDateISO = dateISO;
+    }
+    byDate.set(dateISO, {
+      studyHours: Math.round((val.studyMin / 60) * 100) / 100,
+      threeDHours: Math.round((val.threeDMin / 60) * 100) / 100,
+    });
+  }
+
+  return { minStudyDateISO, minThreeDDateISO, byDate };
 }
 
 export async function readFocusSectionFallbackIndex(
@@ -372,6 +592,7 @@ export function collectDailyRecords(
   const valuesIndex = options.valuesIndex ?? null;
   const readingLogIndex = options.readingLogIndex ?? null;
   const focusFallbackIndex = options.focusFallbackIndex ?? null;
+  const projectFocusIndex = options.projectFocusIndex ?? null;
   const workoutDatesSet = options.workoutDatesSet ?? null;
   const workoutMetricsByDate = options.workoutMetricsByDate ?? null;
   const maxDateISO = todayLocalISO();
@@ -450,6 +671,30 @@ export function collectDailyRecords(
       workoutHabit = true;
     }
 
+    const fmWorkoutDiff = parseNum(fm["сложность_тренировки"], 1, 5);
+    const workoutDifficulty =
+      fmWorkoutDiff !== null
+        ? Math.round(fmWorkoutDiff)
+        : (workoutMetrics?.difficulty ?? null);
+    const workoutDurationMin =
+      workoutMetrics?.durationMin ?? parseNum(fm["тренировка_мин"], 1, 600);
+    const workoutSetsCount =
+      workoutMetrics && workoutMetrics.setsCount > 0
+        ? workoutMetrics.setsCount
+        : parseNum(fm["подходов_тренировки"], 1, 300);
+
+    const projDay = projectFocusIndex?.byDate.get(dateISO);
+    const studyFocusHours =
+      projectFocusIndex?.minStudyDateISO &&
+      dateISO >= projectFocusIndex.minStudyDateISO
+        ? (projDay?.studyHours ?? 0)
+        : null;
+    const threeDFocusHours =
+      projectFocusIndex?.minThreeDDateISO &&
+      dateISO >= projectFocusIndex.minThreeDDateISO
+        ? (projDay?.threeDHours ?? 0)
+        : null;
+
     recordsMap.set(dateISO, {
       mtime: file.stat.mtime,
       record: {
@@ -474,11 +719,8 @@ export function collectDailyRecords(
         grammarExercises: parseNum(fm["грамматика_упражнений"], 0, 5000),
         bedtimeHour: parseTimeToHours(bedtime, true),
         wakeupHour: parseTimeToHours(wakeup, false),
-        workoutDurationMin: workoutMetrics ? workoutMetrics.durationMin : null,
-        workoutSetsCount:
-          workoutMetrics && workoutMetrics.setsCount > 0
-            ? workoutMetrics.setsCount
-            : null,
+        workoutDurationMin,
+        workoutSetsCount,
         workoutTotalReps:
           workoutMetrics && workoutMetrics.totalReps > 0
             ? workoutMetrics.totalReps
@@ -487,6 +729,9 @@ export function collectDailyRecords(
           workoutMetrics && workoutMetrics.tonnageKg > 0
             ? workoutMetrics.tonnageKg
             : null,
+        workoutDifficulty,
+        studyFocusHours,
+        threeDFocusHours,
         bedtime,
         wakeup,
         habits: {
