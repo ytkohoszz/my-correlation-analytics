@@ -389,6 +389,59 @@
   padding: 4px 2px;
 }
 
+/* ── Тихие ориентиры (p < 0,05) ─────────────────────────────────────────── */
+
+.mca-view .mca-quiet-icon {
+  display: inline-flex;
+  color: var(--interactive-accent);
+}
+
+.mca-view .mca-quiet-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.mca-view .mca-quiet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mca-view button.mca-quiet-row {
+  width: 100%;
+  min-height: 38px !important;
+  height: auto !important;
+  padding: 9px 12px !important;
+  border-radius: var(--radius-sm, 10px) !important;
+  background: var(--background-primary) !important;
+  box-shadow: var(--shadow-input, 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border))) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px;
+  text-align: left !important;
+  transition: background 75ms ease-out;
+}
+
+.mca-view button.mca-quiet-row:hover {
+  background: var(--background-modifier-hover) !important;
+}
+
+.mca-view .mca-quiet-headline {
+  font-size: 0.81rem;
+  font-weight: var(--font-semi-medium, 500);
+  color: var(--text-normal);
+  line-height: 1.35;
+}
+
+.mca-view .mca-quiet-meta {
+  font-size: 0.72rem;
+  color: var(--icon-color, var(--text-muted));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .mca-view .mca-att-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
