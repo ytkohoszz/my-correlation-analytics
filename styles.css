@@ -116,7 +116,49 @@
 .mca-view .mca-title-wrap {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
+}
+
+.mca-view .mca-nav-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mca-view button.mca-nav-btn {
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 9px !important;
+  border-radius: var(--radius-s, 8px) !important;
+  background: var(--tab-sidebar-container-bg, var(--background-primary)) !important;
+  box-shadow: inset 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border)) !important;
+  color: var(--icon-color, var(--text-muted)) !important;
+  font-size: 0.74rem !important;
+  font-weight: var(--font-semi-medium, 500) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition:
+    background var(--anim-duration-fast, 120ms),
+    color var(--anim-duration-fast, 120ms);
+}
+
+.mca-view button.mca-nav-btn:hover {
+  color: var(--text-normal) !important;
+  background: var(--background-modifier-hover) !important;
+}
+
+.mca-view .mca-nav-btn-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mca-view .mca-nav-btn-ic svg {
+  width: 13px;
+  height: 13px;
 }
 
 .mca-view .mca-title {
